@@ -211,3 +211,8 @@ if (!isMain) {
     handle(req, res).catch((err) => onError(req, res, err))
   }).listen(PORT, () => log(`Beyond Presence interview POC on http://localhost:${PORT}`))
 }
+
+// Also usable as a plain (req, res) handler, should Vercel pick server.js as the entry.
+export default function handler(req, res) {
+  return handle(req, res).catch((err) => onError(req, res, err))
+}
