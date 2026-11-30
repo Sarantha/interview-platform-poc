@@ -125,6 +125,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost')
+  // On Vercel the vercel.json rewrite turns /api/<rest> into /api/index?__path=<rest>.
+  const rest = url.searchParams.get('__path')
+  if (rest !== null) {
+    url.searchParams.delete('__path')
+    url.pathname = `/api/${rest}`
+  }
 
   if (req.method === 'GET' && STATIC[url.pathname]) {
     const file = path.join(ROOT, 'public', STATIC[url.pathname])
@@ -179,7 +185,7 @@ export async function handle(req, res) {
     })
   }
 
-  send(res, 404, { error: 'not found', path: url.pathname, entry: req.entry || 'server.js' })
+  send(res, 404, { error: 'not found', path: url.pathname, query: url.search })
 }
 
 // ---- entry --------------------------------------------------------------------
