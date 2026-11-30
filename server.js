@@ -179,7 +179,7 @@ export async function handle(req, res) {
     })
   }
 
-  send(res, 404, { error: 'not found' })
+  send(res, 404, { error: 'not found', path: url.pathname, entry: req.entry || 'server.js' })
 }
 
 // ---- entry --------------------------------------------------------------------

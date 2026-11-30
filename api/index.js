@@ -13,5 +13,6 @@ export default function handler(req, res) {
     const query = url.searchParams.toString()
     req.url = `/api/${rest}${query ? `?${query}` : ''}`
   }
+  req.entry = 'api/index.js'
   return handle(req, res).catch((err) => onError(req, res, err))
 }
