@@ -134,7 +134,7 @@ async function pollTranscript() {
   // The conversation can take a little while to be marked completed after hang-up.
   for (let i = 0; i < 20; i++) {
     try {
-      const t = await api(`/api/interviews/${current.id}/transcript`)
+      const t = await api(`/api/interviews/${current.id}/transcript?` + new URLSearchParams({ agentId: current.agentId, startedAt: current.startedAt }))
       render(t)
       if (t.status === 'completed') return
     } catch (err) {

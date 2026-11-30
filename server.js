@@ -16,7 +16,10 @@ import { BeyClient, embedUrl } from './lib/bey.js'
 import { loadQuestions } from './lib/questions.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
-const DATA = path.join(ROOT, '.data')
+// Vercel's filesystem is read-only except /tmp, and /tmp does not survive between
+// requests, so there the agent id comes from BEY_AGENT_ID and the transcript lookup
+// gets the interview's agent and start time from the browser.
+const DATA = process.env.VERCEL ? '/tmp/.data' : path.join(ROOT, '.data')
 const STATE = path.join(DATA, 'state.json')
 
 const PORT = Number(process.env.PORT || 3000)
@@ -30,11 +33,17 @@ const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a)
 
 // ---- state (agent id, interview history) ------------------------------------
 function readState() {
-  try { return JSON.parse(fs.readFileSync(STATE, 'utf8')) } catch { return { agentId: null, interviews: [] } }
+  let s = { agentId: null, interviews: [] }
+  try { s = JSON.parse(fs.readFileSync(STATE, 'utf8')) } catch { /* first run */ }
+  return { ...s, agentId: s.agentId || process.env.BEY_AGENT_ID || null }
 }
 function writeState(s) {
-  fs.mkdirSync(DATA, { recursive: true })
-  fs.writeFileSync(STATE, JSON.stringify(s, null, 2))
+  try {
+    fs.mkdirSync(DATA, { recursive: true })
+    fs.writeFileSync(STATE, JSON.stringify(s, null, 2))
+  } catch (err) {
+    log(`state not saved: ${err.message}`)
+  }
 }
 
 // ---- interview script ---------------------------------------------------------
@@ -112,7 +121,9 @@ const readBody = (req) => new Promise((resolve, reject) => {
 const STATIC = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css' }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' }
 
-async function handle(req, res) {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost')
 
   if (req.method === 'GET' && STATIC[url.pathname]) {
@@ -148,8 +159,14 @@ async function handle(req, res) {
 
   const m = url.pathname.match(/^\/api\/interviews\/(iv_\d+)\/transcript$/)
   if (req.method === 'GET' && m) {
-    const interview = (readState().interviews ?? []).find((i) => i.id === m[1])
-    if (!interview) return send(res, 404, { error: 'unknown interview' })
+    let interview = (readState().interviews ?? []).find((i) => i.id === m[1])
+    if (!interview) {
+      // Not in this instance's state (always the case on Vercel): use what the browser sent.
+      const agentId = url.searchParams.get('agentId') || ''
+      const startedAt = url.searchParams.get('startedAt') || ''
+      if (!UUID.test(agentId) || Number.isNaN(Date.parse(startedAt))) return send(res, 404, { error: 'unknown interview' })
+      interview = { agentId, startedAt }
+    }
     const conv = await findConversation(interview.agentId, interview.startedAt)
     if (!conv) return send(res, 200, { status: 'not_found', messages: [] })
     const messages = await bey.messages(conv.id)
@@ -166,7 +183,16 @@ async function handle(req, res) {
 }
 
 // ---- entry --------------------------------------------------------------------
-if (process.argv.includes('--check')) {
+export function onError(req, res, err) {
+  log(`ERROR ${req.method} ${req.url}: ${err.message}`)
+  if (!res.headersSent) send(res, 502, { error: err.message })
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+
+if (!isMain) {
+  // Imported by api/index.js (Vercel): no server, no check.
+} else if (process.argv.includes('--check')) {
   try {
     await bey.verify()
     console.log('API key       : valid')
@@ -182,9 +208,6 @@ if (process.argv.includes('--check')) {
   }
 } else {
   http.createServer((req, res) => {
-    handle(req, res).catch((err) => {
-      log(`ERROR ${req.method} ${req.url}: ${err.message}`)
-      if (!res.headersSent) send(res, 502, { error: err.message })
-    })
+    handle(req, res).catch((err) => onError(req, res, err))
   }).listen(PORT, () => log(`Beyond Presence interview POC on http://localhost:${PORT}`))
 }
