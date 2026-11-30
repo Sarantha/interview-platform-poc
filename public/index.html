@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avatar Interview POC</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Avatar Interview</h1>
+    <span class="tag">Beyond Presence POC</span>
+  </header>
+
+  <main>
+    <!-- 1. setup -->
+    <section id="setup" class="card">
+      <h2>Before you start</h2>
+      <p class="muted" id="setup-meta">Loading questions…</p>
+      <ol id="question-list" class="questions"></ol>
+      <p class="muted small" id="source"></p>
+      <label for="candidate">Candidate first name</label>
+      <input id="candidate" type="text" maxlength="60" placeholder="e.g. Ganesh" autocomplete="off">
+      <p class="small">Use headphones. The browser will ask for microphone and camera access when the call opens.</p>
+      <button id="start" disabled>Start interview</button>
+      <p id="setup-error" class="error" hidden></p>
+    </section>
+
+    <!-- 2. interview -->
+    <section id="interview" class="card" hidden>
+      <div class="bar">
+        <div><strong id="who"></strong><span class="muted"> · click the call's start button if it doesn't connect by itself</span></div>
+        <div class="timer" id="timer" title="Approximate. The avatar's session also ends itself at the limit.">2:00</div>
+      </div>
+      <div class="frame"><iframe id="call" title="Interview call" allow="camera; microphone; fullscreen; autoplay" allowfullscreen></iframe></div>
+      <div class="actions">
+        <button id="end" class="secondary">End interview</button>
+      </div>
+    </section>
+
+    <!-- 3. results -->
+    <section id="results" class="card" hidden>
+      <h2>Interview transcript</h2>
+      <p class="muted" id="result-meta">Fetching the transcript…</p>
+      <ul id="coverage" class="coverage"></ul>
+      <div id="transcript" class="transcript"></div>
+      <div class="actions">
+        <button id="refresh" class="secondary">Refresh transcript</button>
+        <button id="again">New interview</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

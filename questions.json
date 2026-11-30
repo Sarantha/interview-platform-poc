@@ -1,0 +1,7 @@
+[
+  { "id": 40, "text": "Kindly introduce yourself.", "topic": "Introduction and Identity" },
+  { "id": 41, "text": "What course have you applied for?", "topic": "Course relevancy" },
+  { "id": 44, "text": "Why have you chosen the Country?", "topic": "Destination Choice" },
+  { "id": 46, "text": "What arrangements have you researched or made for your accommodation and health surcharge?", "topic": "Accommodation and Fiscal Research" },
+  { "id": 49, "text": "Who will sponsor you, and what is their annual income?", "topic": "Financials" }
+]

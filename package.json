@@ -1,0 +1,17 @@
+{
+  "name": "beyond-presence-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Proof of concept: a 2-minute Authentz interview conducted by a Beyond Presence avatar.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "check": "node --env-file-if-exists=.env server.js --check"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
